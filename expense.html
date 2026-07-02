@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Expenses</title>
+<style>
+  :root{
+    --bg:#F5F6F8;
+    --card:#FFFFFF;
+    --text:#1A1D23;
+    --text-muted:#6B7280;
+    --border:#E5E7EB;
+    --accent:#0F766E;
+    --accent-light:#E6F2F1;
+    --expense:#DC2626;
+    --up:#DC2626;
+    --down:#0F766E;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font);
+    -webkit-font-smoothing:antialiased;
+    padding:0 0 60px;
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+
+  .wrap{max-width:480px; margin:0 auto; padding:18px 14px 0;}
+
+  .app-title{
+    font-size:18px; font-weight:700; text-align:center; margin:6px 0 16px; letter-spacing:-0.2px;
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:16px;
+    margin-bottom:12px;
+  }
+
+  /* month nav */
+  .month-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .month-nav button{
+    background:var(--card); border:1px solid var(--border); border-radius:8px;
+    width:36px; height:36px; font-size:16px; cursor:pointer; color:var(--text);
+  }
+  .month-nav button:hover{background:var(--accent-light); border-color:var(--accent);}
+  .month-nav button:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .month-label{font-size:16px; font-weight:700; text-align:center;}
+  .today-link{
+    display:block; text-align:center; font-size:12px; color:var(--accent); margin-top:6px;
+    cursor:pointer; text-decoration:underline; background:none; border:none; width:100%; padding:0;
+  }
+
+  /* summary */
+  .summary-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .summary-box{background:var(--accent-light); border-radius:8px; padding:12px;}
+  .summary-box.full{grid-column:1 / -1;}
+  .summary-label{font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;}
+  .summary-value{font-size:20px; font-weight:700; font-variant-numeric:tabular-nums;}
+  .summary-sub{font-size:12px; margin-top:3px; color:var(--text-muted);}
+  .summary-sub.up{color:var(--up);}
+  .summary-sub.down{color:var(--down);}
+
+  /* add form */
+  .card h2{font-size:13px; margin:0 0 10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;}
+  .add-form{display:flex; flex-direction:column; gap:8px;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .add-form input, .add-form select{
+    font-family:var(--font); font-size:14px; padding:10px 11px;
+    border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); width:100%;
+  }
+  .add-form input:focus-visible, .add-form select:focus-visible{outline:2px solid var(--accent); outline-offset:1px;}
+  .add-form button{
+    font-family:var(--font); font-weight:600; font-size:14px;
+    background:var(--accent); color:#fff; border:none; border-radius:8px; padding:11px 0; cursor:pointer;
+  }
+  .add-form button:hover{background:#0C5D57;}
+  .add-form button:focus-visible{outline:2px solid var(--text); outline-offset:2px;}
+
+  /* category breakdown */
+  .cat-row{margin-bottom:11px;}
+  .cat-top{display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;}
+  .cat-name{display:flex; align-items:center; gap:7px; font-weight:500;}
+  .cat-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0;}
+  .cat-amt{color:var(--text-muted); font-variant-numeric:tabular-nums;}
+  .cat-track{background:var(--border); border-radius:4px; height:7px; overflow:hidden;}
+  .cat-fill{height:100%; border-radius:4px;}
+
+  /* expense list */
+  .date-heading{font-size:12px; font-weight:700; color:var(--text-muted); margin:14px 0 6px;}
+  .date-heading:first-child{margin-top:0;}
+  .entry-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);}
+  .entry-row:last-child{border-bottom:none;}
+  .entry-dot{width:8px; height:8px; border-radius:50%; flex-shrink:0;}
+  .entry-main{flex:1; min-width:0;}
+  .entry-cat{font-size:11px; color:var(--text-muted);}
+  .entry-note{font-size:14px; overflow-wrap:anywhere;}
+  .entry-amt{font-weight:700; color:var(--expense); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .entry-del{background:none; border:none; color:var(--text-muted); font-size:18px; cursor:pointer; padding:2px 4px; line-height:1;}
+  .entry-del:hover{color:var(--expense);}
+  .entry-del:focus-visible{outline:2px solid var(--accent);}
+
+  .empty-msg{text-align:center; color:var(--text-muted); font-size:13px; padding:22px 10px;}
+
+  /* yearly overview */
+  .year-bars{display:flex; align-items:flex-end; gap:5px; height:90px; margin-top:6px;}
+  .year-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; cursor:pointer;}
+  .year-fill{width:100%; background:var(--border); border-radius:2px 2px 0 0; min-height:2px;}
+  .year-fill.active{background:var(--accent);}
+  .year-fill.hasdata{background:#9CC7C3;}
+  .year-fill.active.hasdata{background:var(--accent);}
+  .year-lbl{font-size:9px; color:var(--text-muted); margin-top:4px;}
+
+  /* export */
+  .export-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .export-row button, .export-row label{
+    flex:1; min-width:110px; text-align:center;
+    font-family:var(--font); font-size:12.5px; font-weight:600;
+    background:var(--card); border:1px solid var(--border); border-radius:8px;
+    padding:10px 6px; cursor:pointer; color:var(--text);
+  }
+  .export-row button:hover, .export-row label:hover{border-color:var(--accent); color:var(--accent);}
+  .export-row button.danger:hover{border-color:var(--expense); color:var(--expense);}
+
+  .footnote{font-size:11px; color:var(--text-muted); text-align:center; margin:14px 0 0; line-height:1.5;}
+
+  .toast{
+    position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+    background:var(--text); color:#fff; font-size:13px; padding:9px 16px; border-radius:8px;
+    opacity:0; pointer-events:none; transition:opacity .2s ease; z-index:10;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="app-title">My Expenses</div>
+
+  <div class="card">
+    <div class="month-nav">
+      <button id="prevMonth" aria-label="Previous month">‹</button>
+      <div class="month-label" id="monthLabel">—</div>
+      <button id="nextMonth" aria-label="Next month">›</button>
+    </div>
+    <button class="today-link" id="jumpToday">Jump to this month</button>
+  </div>
+
+  <div class="card">
+    <div class="summary-grid">
+      <div class="summary-box">
+        <div class="summary-label">Total spent</div>
+        <div class="summary-value" id="monthTotal">₹0</div>
+        <div class="summary-sub" id="monthCompare"></div>
+      </div>
+      <div class="summary-box">
+        <div class="summary-label">Daily average</div>
+        <div class="summary-value" id="dailyAvg">₹0</div>
+        <div class="summary-sub" id="entryCountSub"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Add expense</h2>
+    <form class="add-form" id="addForm">
+      <div class="row2">
+        <input type="number" id="amountInput" placeholder="Amount (₹)" step="0.01" min="0.01" inputmode="decimal" required>
+        <input type="date" id="dateInput" required>
+      </div>
+      <select id="categoryInput"></select>
+      <input type="text" id="noteInput" placeholder="Note (optional)" maxlength="60">
+      <button type="submit">Add</button>
+    </form>
+  </div>
+
+  <div class="card" id="categoryCard">
+    <h2>By category</h2>
+    <div id="categoryBars"></div>
+  </div>
+
+  <div class="card">
+    <h2>Expenses this month</h2>
+    <div id="entriesList"></div>
+  </div>
+
+  <div class="card">
+    <h2>Last 12 months</h2>
+    <div class="year-bars" id="yearBars"></div>
+  </div>
+
+  <div class="card">
+    <h2>Backup &amp; export</h2>
+    <div class="export-row">
+      <button id="exportCsvMonth" type="button">CSV (this month)</button>
+      <button id="exportCsvAll" type="button">CSV (all time)</button>
+      <button id="exportJson" type="button">Backup (JSON)</button>
+      <label for="importFile">Restore backup</label>
+      <input type="file" id="importFile" accept="application/json" hidden>
+      <button id="clearBtn" class="danger" type="button">Clear all data</button>
+    </div>
+    <div class="footnote">Data is saved in this browser only. Export a backup now and then so you never lose it — that's the only copy.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "myExpensesData";
+
+  var CATEGORIES = [
+    { key:"food", label:"Food & Chai", color:"#DC2626" },
+    { key:"transport", label:"Transport", color:"#0F766E" },
+    { key:"shopping", label:"Shopping", color:"#D97706" },
+    { key:"bills", label:"Bills & Recharge", color:"#2563EB" },
+    { key:"entertainment", label:"Entertainment", color:"#7C3AED" },
+    { key:"health", label:"Health", color:"#059669" },
+    { key:"other", label:"Other", color:"#6B7280" }
+  ];
+
+  function catMeta(key){
+    for (var i=0;i<CATEGORIES.length;i++){ if (CATEGORIES[i].key===key) return CATEGORIES[i]; }
+    return CATEGORIES[CATEGORIES.length-1];
+  }
+
+  function pad2(n){ return n<10 ? "0"+n : ""+n; }
+
+  function todayISO(){
+    var d = new Date();
+    return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+  }
+
+  function monthKeyOf(iso){ return iso.slice(0,7); } // YYYY-MM
+
+  function formatINR(n, decimals){
+    var num = Number(n)||0;
+    if (decimals){
+      return "₹"+num.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+    }
+    return "₹"+Math.round(num).toLocaleString("en-IN");
+  }
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    }catch(e){ return []; }
+  }
+  function save(entries){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+    catch(e){ showToast("Storage full or unavailable"); }
+  }
+
+  var entries = load();
+  var currentMonthKey = monthKeyOf(todayISO()); // YYYY-MM, viewed month
+
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+  // ---------- setup form ----------
+  var categorySelect = document.getElementById("categoryInput");
+  CATEGORIES.forEach(function(c){
+    var opt = document.createElement("option");
+    opt.value = c.key; opt.textContent = c.label;
+    categorySelect.appendChild(opt);
+  });
+  document.getElementById("dateInput").value = todayISO();
+
+  // ---------- toast ----------
+  var toastEl = document.getElementById("toast");
+  var toastTimer=null;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2000);
+  }
+
+  // ---------- month helpers ----------
+  var MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+  function monthKeyToLabel(key){
+    var parts = key.split("-");
+    var y = parseInt(parts[0],10), m = parseInt(parts[1],10)-1;
+    return MONTH_NAMES[m] + " " + y;
+  }
+  function shiftMonthKey(key, delta){
+    var parts = key.split("-");
+    var y = parseInt(parts[0],10), m = parseInt(parts[1],10)-1;
+    var d = new Date(y, m+delta, 1);
+    return d.getFullYear()+"-"+pad2(d.getMonth()+1);
+  }
+  function daysElapsedInMonth(key){
+    var now = new Date();
+    var nowKey = monthKeyOf(todayISO());
+    if (key === nowKey) return now.getDate();
+    // past or future month: use full days in that month
+    var parts = key.split("-");
+    var y = parseInt(parts[0],10), m = parseInt(parts[1],10);
+    return new Date(y, m, 0).getDate();
+  }
+
+  // ---------- render: month nav ----------
+  function renderMonthNav(){
+    document.getElementById("monthLabel").textContent = monthKeyToLabel(currentMonthKey);
+  }
+  document.getElementById("prevMonth").addEventListener("click", function(){
+    currentMonthKey = shiftMonthKey(currentMonthKey, -1);
+    renderAll();
+  });
+  document.getElementById("nextMonth").addEventListener("click", function(){
+    currentMonthKey = shiftMonthKey(currentMonthKey, 1);
+    renderAll();
+  });
+  document.getElementById("jumpToday").addEventListener("click", function(){
+    currentMonthKey = monthKeyOf(todayISO());
+    renderAll();
+  });
+
+  // ---------- render: summary ----------
+  function monthEntries(key){
+    return entries.filter(function(e){ return monthKeyOf(e.date) === key; });
+  }
+  function monthTotal(key){
+    return monthEntries(key).reduce(function(s,e){ return s+e.amount; }, 0);
+  }
+
+  function renderSummary(){
+    var thisTotal = monthTotal(currentMonthKey);
+    var prevKey = shiftMonthKey(currentMonthKey, -1);
+    var prevTotal = monthTotal(prevKey);
+    var count = monthEntries(currentMonthKey).length;
+
+    document.getElementById("monthTotal").textContent = formatINR(thisTotal);
+
+    var compareEl = document.getElementById("monthCompare");
+    if (prevTotal > 0){
+      var diffPct = Math.round(((thisTotal - prevTotal) / prevTotal) * 100);
+      if (diffPct === 0){
+        compareEl.textContent = "Same as last month";
+        compareEl.className = "summary-sub";
+      } else {
+        compareEl.textContent = (diffPct > 0 ? "↑ " : "↓ ") + Math.abs(diffPct) + "% vs last month";
+        compareEl.className = "summary-sub " + (diffPct > 0 ? "up" : "down");
+      }
+    } else {
+      compareEl.textContent = "No data last month";
+      compareEl.className = "summary-sub";
+    }
+
+    var avg = thisTotal / daysElapsedInMonth(currentMonthKey);
+    document.getElementById("dailyAvg").textContent = formatINR(avg);
+    document.getElementById("entryCountSub").textContent = count + (count===1 ? " entry" : " entries");
+  }
+
+  // ---------- render: category breakdown ----------
+  function renderCategoryBars(){
+    var wrap = document.getElementById("categoryBars");
+    wrap.innerHTML = "";
+    var mEntries = monthEntries(currentMonthKey);
+    var total = mEntries.reduce(function(s,e){return s+e.amount;},0);
+
+    if (mEntries.length === 0){
+      wrap.innerHTML = "<div class='empty-msg'>No expenses recorded for this month</div>";
+      return;
+    }
+
+    var byCat = {};
+    mEntries.forEach(function(e){ byCat[e.category] = (byCat[e.category]||0) + e.amount; });
+    var arr = Object.keys(byCat).map(function(k){ return {key:k, amount:byCat[k], meta:catMeta(k)}; })
+      .sort(function(a,b){ return b.amount - a.amount; });
+
+    arr.forEach(function(c){
+      var row = document.createElement("div");
+      row.className = "cat-row";
+      var pct = total > 0 ? Math.round((c.amount/total)*100) : 0;
+      row.innerHTML =
+        "<div class='cat-top'>" +
+          "<div class='cat-name'><span class='cat-dot' style='background:"+c.meta.color+"'></span>"+c.meta.label+"</div>" +
+          "<div class='cat-amt'>"+formatINR(c.amount)+" · "+pct+"%</div>" +
+        "</div>" +
+        "<div class='cat-track'><div class='cat-fill' style='width:"+pct+"%;background:"+c.meta.color+"'></div></div>";
+      wrap.appendChild(row);
+    });
+  }
+
+  // ---------- render: entries list ----------
+  function dateHeadingLabel(iso){
+    var today = todayISO();
+    var yd = new Date(); yd.setDate(yd.getDate()-1);
+    var yISO = yd.getFullYear()+"-"+pad2(yd.getMonth()+1)+"-"+pad2(yd.getDate());
+    if (iso === today) return "Today";
+    if (iso === yISO) return "Yesterday";
+    var d = new Date(iso+"T00:00:00");
+    return d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",weekday:"short"});
+  }
+
+  function renderEntriesList(){
+    var container = document.getElementById("entriesList");
+    container.innerHTML = "";
+    var mEntries = monthEntries(currentMonthKey);
+
+    if (mEntries.length === 0){
+      container.innerHTML = "<div class='empty-msg'>No expenses yet — add one above</div>";
+      return;
+    }
+
+    var sorted = mEntries.slice().sort(function(a,b){
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return b.createdAt - a.createdAt;
+    });
+
+    var groups = {}, order = [];
+    sorted.forEach(function(e){
+      if (!groups[e.date]){ groups[e.date]=[]; order.push(e.date); }
+      groups[e.date].push(e);
+    });
+
+    order.forEach(function(dateISO){
+      var heading = document.createElement("div");
+      heading.className = "date-heading";
+      var dayTotal = groups[dateISO].reduce(function(s,e){return s+e.amount;},0);
+      heading.textContent = dateHeadingLabel(dateISO) + " · " + formatINR(dayTotal);
+      container.appendChild(heading);
+
+      groups[dateISO].forEach(function(e){
+        var meta = catMeta(e.category);
+        var row = document.createElement("div");
+        row.className = "entry-row";
+
+        var dot = document.createElement("div");
+        dot.className = "entry-dot";
+        dot.style.background = meta.color;
+
+        var main = document.createElement("div");
+        main.className = "entry-main";
+        main.innerHTML = "<div class='entry-cat'>"+meta.label+"</div>" +
+          (e.note ? "<div class='entry-note'>"+escapeHtml(e.note)+"</div>" : "");
+
+        var amt = document.createElement("div");
+        amt.className = "entry-amt";
+        amt.textContent = formatINR(e.amount, true);
+
+        var del = document.createElement("button");
+        del.className = "entry-del";
+        del.setAttribute("aria-label","Delete entry");
+        del.textContent = "×";
+        del.addEventListener("click", function(){ deleteEntry(e.id); });
+
+        row.appendChild(dot);
+        row.appendChild(main);
+        row.appendChild(amt);
+        row.appendChild(del);
+        container.appendChild(row);
+      });
+    });
+  }
+
+  function escapeHtml(s){
+    var d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function deleteEntry(id){
+    entries = entries.filter(function(e){ return e.id !== id; });
+    save(entries);
+    renderAll();
+    showToast("Entry deleted");
+  }
+
+  // ---------- render: year overview ----------
+  function renderYearBars(){
+    var wrap = document.getElementById("yearBars");
+    wrap.innerHTML = "";
+    var keys = [];
+    for (var i=11;i>=0;i--){ keys.push(shiftMonthKey(currentMonthKey, -i + (0))); }
+    // build last 12 months ending at currentMonthKey
+    keys = [];
+    for (var j=11;j>=0;j--){ keys.push(shiftMonthKey(currentMonthKey, -j)); }
+
+    var totals = keys.map(function(k){ return monthTotal(k); });
+    var max = Math.max.apply(null, totals.concat([1]));
+
+    keys.forEach(function(k, idx){
+      var col = document.createElement("div");
+      col.className = "year-col";
+      var t = totals[idx];
+      var fill = document.createElement("div");
+      fill.className = "year-fill" + (t>0 ? " hasdata" : "") + (k===currentMonthKey ? " active" : "");
+      fill.style.height = Math.max(3, (t/max)*100) + "%";
+      fill.title = monthKeyToLabel(k) + ": " + formatINR(t);
+      var lbl = document.createElement("div");
+      lbl.className = "year-lbl";
+      lbl.textContent = MONTH_NAMES[parseInt(k.split("-")[1],10)-1].slice(0,3);
+      col.appendChild(fill);
+      col.appendChild(lbl);
+      col.addEventListener("click", function(){ currentMonthKey = k; renderAll(); });
+      wrap.appendChild(col);
+    });
+  }
+
+  // ---------- add form ----------
+  document.getElementById("addForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var amount = parseFloat(document.getElementById("amountInput").value);
+    var category = document.getElementById("categoryInput").value;
+    var note = document.getElementById("noteInput").value.trim();
+    var date = document.getElementById("dateInput").value || todayISO();
+
+    if (!amount || amount <= 0){ showToast("Enter a valid amount"); return; }
+
+    entries.push({
+      id: uid(),
+      amount: Math.round(amount*100)/100,
+      category: category,
+      note: note,
+      date: date,
+      createdAt: Date.now()
+    });
+    save(entries);
+
+    currentMonthKey = monthKeyOf(date); // jump to the month the entry belongs to
+    document.getElementById("amountInput").value = "";
+    document.getElementById("noteInput").value = "";
+    document.getElementById("amountInput").focus();
+
+    renderAll();
+    showToast("Added");
+  });
+
+  // ---------- export ----------
+  function downloadBlob(content, filename, type){
+    var blob = new Blob([content], {type:type});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function toCsv(list){
+    var rows = [["Date","Category","Note","Amount (INR)"]];
+    list.slice().sort(function(a,b){ return a.date < b.date ? -1 : 1; }).forEach(function(e){
+      rows.push([e.date, catMeta(e.category).label, (e.note||"").replace(/"/g,'""'), e.amount.toFixed(2)]);
+    });
+    return rows.map(function(r){
+      return r.map(function(cell){
+        var s = String(cell);
+        return /[",\n]/.test(s) ? '"'+s+'"' : s;
+      }).join(",");
+    }).join("\n");
+  }
+
+  document.getElementById("exportCsvMonth").addEventListener("click", function(){
+    var list = monthEntries(currentMonthKey);
+    if (list.length===0){ showToast("Nothing to export"); return; }
+    downloadBlob(toCsv(list), "expenses-"+currentMonthKey+".csv", "text/csv");
+    showToast("CSV downloaded");
+  });
+  document.getElementById("exportCsvAll").addEventListener("click", function(){
+    if (entries.length===0){ showToast("Nothing to export"); return; }
+    downloadBlob(toCsv(entries), "expenses-all-time.csv", "text/csv");
+    showToast("CSV downloaded");
+  });
+  document.getElementById("exportJson").addEventListener("click", function(){
+    downloadBlob(JSON.stringify(entries,null,2), "expenses-backup-"+todayISO()+".json", "application/json");
+    showToast("Backup downloaded");
+  });
+  document.getElementById("importFile").addEventListener("change", function(ev){
+    var file = ev.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var incoming = JSON.parse(reader.result);
+        if (!Array.isArray(incoming)) throw new Error("bad");
+        var existingIds = {}; entries.forEach(function(e){ existingIds[e.id]=true; });
+        var added = 0;
+        incoming.forEach(function(e){
+          if (e && typeof e.amount === "number" && e.date && !existingIds[e.id]){
+            entries.push({
+              id: e.id || uid(),
+              amount: e.amount,
+              category: e.category && catMeta(e.category) ? e.category : "other",
+              note: e.note || "",
+              date: e.date,
+              createdAt: e.createdAt || Date.now()
+            });
+            added++;
+          }
+        });
+        save(entries);
+        renderAll();
+        showToast(added + " entries restored");
+      }catch(err){ showToast("Invalid backup file"); }
+      ev.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    if (entries.length===0){ showToast("Nothing to clear"); return; }
+    if (confirm("Delete all "+entries.length+" entries? Export a backup first if you want to keep them.")){
+      entries = [];
+      save(entries);
+      renderAll();
+      showToast("All data cleared");
+    }
+  });
+
+  // ---------- init ----------
+  function renderAll(){
+    renderMonthNav();
+    renderSummary();
+    renderCategoryBars();
+    renderEntriesList();
+    renderYearBars();
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>
