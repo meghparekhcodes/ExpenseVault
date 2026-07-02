@@ -20,7 +20,7 @@ A clean and responsive Expense Tracker built with **HTML, CSS, and JavaScript** 
 
 ## 🚀 Live Demo
 
-👉 **https://meghparekhcodes.github.io/REPOSITORY-NAME/**
+👉 **[https://meghparekhcodes.github.io/REPOSITORY-NAME/](https://meghparekhcodes.github.io/ExpenseVault/)**
 
 > Replace `REPOSITORY-NAME` with your GitHub repository name after uploading.
 
